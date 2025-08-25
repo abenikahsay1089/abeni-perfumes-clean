@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import apiClient from '../api/client';
 import '../App.css';
 
 export default function NewsletterSignup() {
@@ -27,39 +28,32 @@ export default function NewsletterSignup() {
     setError('');
 
     try {
-      const response = await fetch('/api/newsletter/subscribe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email: email.trim() }),
+      const response = await apiClient.post('/newsletter/subscribe', {
+        email: email.trim()
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        
-        if (result.data && result.data.alreadySubscribed) {
-          // User is already subscribed
-          setError('This email is already subscribed to our newsletter!');
-        } else {
-          // New subscription or welcome email sent
-          setIsSubscribed(true);
-          setShowSuccess(true);
-          setEmail('');
-          
-          // Hide success message after 5 seconds
-          setTimeout(() => {
-            setShowSuccess(false);
-            setIsSubscribed(false);
-          }, 5000);
-        }
+      if (response.data && response.data.data && response.data.data.alreadySubscribed) {
+        // User is already subscribed
+        setError('This email is already subscribed to our newsletter!');
       } else {
-        const errorData = await response.json();
-        setError(errorData.message || 'Subscription failed. Please try again.');
+        // New subscription or welcome email sent
+        setIsSubscribed(true);
+        setShowSuccess(true);
+        setEmail('');
+        
+        // Hide success message after 5 seconds
+        setTimeout(() => {
+          setShowSuccess(false);
+          setIsSubscribed(false);
+        }, 5000);
       }
     } catch (err) {
       console.error('Newsletter subscription error:', err);
-      setError('Network error. Please check your connection and try again.');
+      if (err.response?.data?.message) {
+        setError(err.response.data.message);
+      } else {
+        setError('Network error. Please check your connection and try again.');
+      }
     } finally {
       setIsLoading(false);
     }
