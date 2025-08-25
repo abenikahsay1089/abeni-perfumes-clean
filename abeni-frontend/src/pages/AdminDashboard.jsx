@@ -50,15 +50,10 @@ export default function AdminDashboard() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/users', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
+      const response = await apiClient.get('/users');
       
-      if (response.ok) {
-        const data = await response.json();
-        setUsers(data.data);
+      if (response.data.success) {
+        setUsers(response.data.data);
       } else {
         setError('Failed to fetch users');
       }
@@ -95,19 +90,9 @@ export default function AdminDashboard() {
   const handleDeleteUser = async (userId, userName) => {
     if (window.confirm(`Are you sure you want to delete ${userName}? This action cannot be undone.`)) {
       try {
-        const response = await fetch(`/api/users/${userId}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
-        });
-        
-        if (response.ok) {
-          // Refresh users list
-          fetchUsers();
-        } else {
-          setError('Failed to delete user');
-        }
+        await apiClient.delete(`/users/${userId}`);
+        // Refresh users list
+        fetchUsers();
       } catch (error) {
         setError('Error deleting user');
       }
@@ -118,22 +103,9 @@ export default function AdminDashboard() {
   const handlePromoteToAdmin = async (userId, userName) => {
     if (window.confirm(`Are you sure you want to promote ${userName} to Admin? This will give them full product management access.`)) {
       try {
-        const response = await fetch(`/api/users/${userId}/promote`, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ role: 'admin' })
-        });
-        
-        if (response.ok) {
-          // Refresh users list
-          fetchUsers();
-        } else {
-          const errorData = await response.json();
-          setError(errorData.message || 'Failed to promote user');
-        }
+        await apiClient.patch(`/users/${userId}/promote`, { role: 'admin' });
+        // Refresh users list
+        fetchUsers();
       } catch (error) {
         setError('Error promoting user');
       }
@@ -144,22 +116,9 @@ export default function AdminDashboard() {
   const handleDemoteToUser = async (userId, userName) => {
     if (window.confirm(`Are you sure you want to demote ${userName} from Admin to User? This will remove their admin privileges.`)) {
       try {
-        const response = await fetch(`/api/users/${userId}/demote`, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ role: 'user' })
-        });
-        
-        if (response.ok) {
-          // Refresh users list
-          fetchUsers();
-        } else {
-          const errorData = await response.json();
-          setError(errorData.message || 'Failed to demote user');
-        }
+        await apiClient.patch(`/users/${userId}/demote`, { role: 'user' });
+        // Refresh users list
+        fetchUsers();
       } catch (error) {
         setError('Error demoting user');
       }
@@ -175,23 +134,18 @@ export default function AdminDashboard() {
     
     try {
       console.log('🔍 Searching for email:', searchEmail.trim());
-      const response = await fetch(`/api/users/search?email=${encodeURIComponent(searchEmail.trim())}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
+      const response = await apiClient.get(`/users/search?email=${encodeURIComponent(searchEmail.trim())}`);
       
       console.log('🔍 Search response status:', response.status);
       
-      if (response.ok) {
-        const data = await response.json();
+      if (response.data.success) {
+        const data = response.data.data || [];
         console.log('🔍 Search results:', data);
-        setSearchResults(data.data || []);
+        setSearchResults(data);
       } else {
-        const errorData = await response.json();
+        const errorData = response.data;
         console.log('🔍 Search error:', errorData);
         setError(errorData.message || 'Failed to search users');
-        setSearchResults([]);
       }
     } catch (error) {
       console.log('🔍 Search exception:', error);
